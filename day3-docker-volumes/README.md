@@ -1,85 +1,92 @@
-Day 3: Docker Volumes and Bind Mounts
+# Day 3: Docker Volumes and Bind Mounts
 
-Overview
+## Overview
 
-On Day 3 of my 7 Days of Docker Challenge, I learned how Docker volumes and bind mounts work. I focused on connecting a folder from my local machine to a running container so that changes to my website files could be seen without rebuilding the Docker image.
+Today, I explored how Docker handles data using volumes and bind mounts. I learned how to connect a folder from my computer to a running container and update my website without rebuilding the Docker image.
 
-What I Learned
+## 1. What I Learned
 
-A Docker volume is a storage mechanism managed by Docker that allows data to persist beyond a container's lifecycle.
+Before starting the practical exercise, I looked into these concepts:
 
-A bind mount connects an existing folder or file on the host machine to a location inside a container.
+- **Docker Volumes:** Storage managed by Docker that allows data to persist beyond a container's lifecycle.
+- **Bind Mounts:** Connect an existing file or folder on my computer (host) to a location inside a container.
+- **COPY:** A Dockerfile instruction that copies files into an image during the build process.
 
-The COPY instruction in a Dockerfile copies files into an image during the build process.
+The main difference is that `COPY` places files into an image when it is built, while a bind mount connects local files directly to a running container.
 
-A bind mount makes changes to local files available inside the running container without rebuilding the image.
+## 2. Practical Implementation
 
-Practical Implementation
+I reused my Day 2 website project and the official Apache image, `httpd:2.4`.
 
-I reused my Day 2 website project and the official Apache image (httpd:2.4).
+From my `day2-custom-docker-image` folder, I ran:
 
-I started the container using:
-
+```powershell
 docker run -d -p 8080:80 --name terry-volume-website -v "${PWD}:/usr/local/apache2/htdocs/" httpd:2.4
+```
 
 This command:
+- Started the container in detached mode.
+- Mapped port `8080` on my computer to port `80` inside the container.
+- Mounted my local project folder into Apache's web directory.
 
-Ran the container in detached mode.
+I then opened `http://localhost:8080` to view my website.
 
-Mapped port 8080 on my computer to port 80 inside the container.
+## 3. Testing Live Updates
 
-Mounted my local project folder into Apache's web directory.
+To test the bind mount, I edited and saved my `index.html` file on my computer and refreshed the browser.
 
-I accessed the website through http://localhost:8080.
+The changes appeared immediately without rebuilding the image or restarting the container.
 
-Testing Live Updates
+This worked because the bind mount allowed Apache to access the updated file directly from my local folder.
 
-I edited and saved my index.html file on my computer, then refreshed the browser.
+## 4. Verifying the Mount
 
-The changes appeared immediately without rebuilding the Docker image or restarting the container.
+I used the following command to inspect the running container:
 
-This worked because the bind mount connected my local folder directly to the container's Apache web directory.
-
-Verifying the Mount
-
-I used:
-
+```powershell
 docker inspect terry-volume-website
+```
 
-Under the Mounts section, I confirmed:
+Under the `Mounts` section, I confirmed:
 
-Type: bind
+| Property | Result |
+|---|---|
+| Type | `bind` |
+| Source | Local Day 2 project folder |
+| Destination | `/usr/local/apache2/htdocs` |
+| RW | `true` |
 
-Source: My local project folder
+This confirmed that my local folder was successfully connected to Apache's web directory.
 
-Destination: /usr/local/apache2/htdocs
+## 5. Managing and Cleaning Up
 
-RW: true
+I used these commands to check Docker storage and manage the container:
 
-Managing and Cleaning Up
-
-I used the following commands:
-
+```powershell
 docker volume ls
 docker ps
 docker stop terry-volume-website
 docker rm terry-volume-website
 docker ps -a
+```
 
-The Docker volume list was empty because I used a bind mount rather than a Docker-managed volume.
+The `docker volume ls` command returned an empty list because I used a bind mount rather than a Docker-managed volume.
 
-After removing the container, my local project files remained on my computer. However, the website stopped running because its Apache container had been removed.
+After stopping and removing the container, I checked my local project folder and confirmed that my files were still there. The website was no longer accessible because its Apache container had been removed.
 
-Reflection
+## 6. What I Took Away
 
 What surprised me most was how quickly changes appeared in the browser without rebuilding the image.
 
-I learned that bind mounts are useful during development because I can edit files locally and see the updates in the running container.
+I now understand why bind mounts are useful during development: I can edit files on my computer and see the changes in a running container.
 
-I also learned the difference between COPY and a bind mount. COPY places files into an image during the build, while a bind mount connects files from my computer to a running container.
+I also learned that deleting a container does not automatically delete files stored on the host machine.
 
-The most important lesson was understanding that deleting a container does not automatically delete files stored on the host machine.
+## Screenshots
 
-Screenshots
+The `screenshots` folder contains evidence of:
 
-Screenshots showing the running container, website before and after editing, mount inspection, and cleanup are available in the screenshots folder.
+- The running Apache container.
+- The website before and after editing.
+- The bind mount configuration from `docker inspect`.
+- Container cleanup and verification that local files remained available.
