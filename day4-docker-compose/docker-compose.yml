@@ -1,0 +1,13 @@
+services:
+  website:
+    image: httpd:2.4
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/usr/local/apache2/htdocs/
+
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: terry123
+      MYSQL_DATABASE: terrydb
